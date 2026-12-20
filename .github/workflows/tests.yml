@@ -1,0 +1,32 @@
+# Workflow de GitHub Actions: corre las pruebas con pytest en cada pull request hacia main.
+# GitHub solo busca workflows dentro de .github/workflows/.
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Baja el código del PR a la máquina que presta GitHub.
+      - name: Bajar el código
+        uses: actions/checkout@v4
+
+      # 2. Instala Python 3.12.
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Instala el paquete junto con sus dependencias de desarrollo (pytest),
+      #    según el extra "dev" de pyproject.toml.
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      # 4. Corre las pruebas. Si alguna falla, el check sale en rojo.
+      - name: Correr pytest
+        run: python -m pytest

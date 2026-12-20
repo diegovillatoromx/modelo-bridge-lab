@@ -25,6 +25,7 @@ Simula el paso de datos entre dos capas:
    ser inventado.
 4. **Explica lo que haces.** Diego está aprendiendo: cada cambio, commit y PR
    debe venir con una explicación en español sencillo de qué se hizo y por qué.
+5. Toda tarea empieza con un issue. Los PR deben referenciarlo con 'Closes #N' en la descripción.
 
 ## Estructura del proyecto
 
