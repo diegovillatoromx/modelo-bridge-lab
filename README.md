@@ -30,8 +30,18 @@ El paso de datos entre dos capas:
 |-----------|----------|
 | tester | Escribe las pruebas desde los criterios del issue, antes del código. Solo toca `tests/`. |
 | implementador | Escribe el código en `src/` hasta que pasen las pruebas. Nunca toca `tests/`. Máximo 2 intentos si falla la CI. |
-| revisor | Solo lee. Revisa cada criterio (cumple / no cumple / riesgo), busca datos reales y firma `[revisor]`. |
+| revisor | No edita (por instrucción). Revisa cada criterio (cumple / no cumple / riesgo), busca datos reales y firma `[revisor]`. |
 | contexto | Después del merge, actualiza `README.md` y `CHANGELOG.md`. |
+
+**Qué se cumple de verdad:**
+
+- En las sesiones de Claude Duet los subagentes se usan como instrucciones: sus
+  herramientas **no se limitan**. Lo que dice la tabla depende de que cada agente
+  siga su archivo.
+- El campo `tools` de un subagente solo se aplica si Claude Code arranca dentro
+  de la carpeta del repo.
+- Lo único garantizado hoy son las reglas de GitHub sobre `main`: PR obligatorio
+  y check `pytest` obligatorio.
 
 Las definiciones están en `.claude/agents/`. Las reglas completas, el flujo paso
 a paso y qué hacer si un test parece estar mal están en [`CLAUDE.md`](CLAUDE.md).
