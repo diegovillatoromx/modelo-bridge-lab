@@ -25,9 +25,11 @@ body:
     attributes:
       label: Criterios de aceptación
       description: Una línea por criterio. El tester escribe al menos un test por cada uno.
-      value: |
-        - [ ] 1.
-        - [ ] 2.
+      # placeholder (no value): el ejemplo se ve en gris pero el campo queda vacío,
+      # así required: true sí obliga a escribir los criterios.
+      placeholder: |
+        - [ ] 1. BRIDGE inserta un registro con llave nueva.
+        - [ ] 2. BRIDGE rechaza un registro con llave duplicada.
     validations:
       required: true
 
