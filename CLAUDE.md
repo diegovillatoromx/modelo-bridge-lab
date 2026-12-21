@@ -26,10 +26,56 @@ Simula el paso de datos entre dos capas:
 4. **Explica lo que haces.** Diego está aprendiendo: cada cambio, commit y PR
    debe venir con una explicación en español sencillo de qué se hizo y por qué.
 5. Toda tarea empieza con un issue. Los PR deben referenciarlo con 'Closes #N' en la descripción.
+6. **Formato de issue obligatorio.** Todo issue lleva las secciones `## Objetivo` y
+   `## Criterios de aceptación` (una línea por criterio), como el formulario
+   `.github/ISSUE_TEMPLATE/tarea.yml`. El formulario solo obliga en la web de
+   GitHub: un agente que crea issues por la API debe seguir este formato a mano.
+
+## Flujo de trabajo con subagentes
+
+Cada tarea pasa por estos pasos, en este orden:
+
+```
+orquestador → tester → implementador → CI → revisor → humano → contexto
+```
+
+1. **Orquestador** (la sesión principal de Claude): crea o lee el issue, crea la
+   rama `feature/...`, llama a cada subagente, hace push y abre el PR con la
+   plantilla y `Closes #N`.
+2. **tester** (`.claude/agents/tester.md`): escribe las pruebas desde los criterios
+   de aceptación, antes del código. Al menos un test por criterio. Solo edita
+   `tests/`. Commits `test:`.
+3. **implementador** (`.claude/agents/implementador.md`): escribe el código en
+   `src/` hasta que pasen las pruebas. Nunca modifica `tests/`. Commits `feat:` o
+   `fix:`. Si la CI falla, máximo 2 intentos de corrección; luego se detiene y avisa.
+4. **CI**: el check `pytest` corre en el PR. La regla de `main` no deja fusionar si
+   está en rojo.
+5. **revisor** (`.claude/agents/revisor.md`): solo lectura. Devuelve el texto de la
+   revisión con checklist por criterio (cumple / no cumple / riesgo), revisión de
+   datos reales y firma `[revisor]`. **El orquestador publica ese texto tal cual**
+   en el PR. Como el PR y la revisión salen del mismo usuario de GitHub, queda
+   como comentario: GitHub no deja aprobar el propio PR.
+6. **Humano**: Diego revisa, aprueba y hace el merge.
+7. **contexto** (`.claude/agents/contexto.md`): actualiza `README.md` y
+   `CHANGELOG.md`. Nada lo lanza solo: tras el merge, alguien le pide a una sesión
+   que lo corra. Sus cambios van en otra rama `feature/...` con su PR.
+
+### Qué está garantizado y qué es solo instrucción
+
+- **Garantizado por herramientas:** el revisor no puede editar (solo tiene Read,
+  Grep y Glob); el check `pytest` lo exige la regla de `main`; los campos
+  obligatorios del formulario de issue (solo en la web).
+- **Solo instrucción:** las carpetas que toca cada agente, el máximo de 2
+  intentos, los prefijos de commit y el orden del flujo. Las herramientas de
+  edición no se pueden limitar por carpeta desde la cabecera del agente; se podría
+  reforzar más adelante con hooks.
 
 ## Estructura del proyecto
 
 ```
+.claude/agents/          # subagentes: tester, implementador, revisor, contexto
+.github/ISSUE_TEMPLATE/  # formulario de issue (tarea.yml) y config.yml
+.github/                 # plantilla de PR y workflow de pruebas
 src/modelo_bridge_lab/   # código del paquete
 tests/                   # pruebas con pytest
 pyproject.toml           # configuración del proyecto y de pytest
