@@ -1,0 +1,40 @@
+# Formulario de issue: GitHub muestra cada campo por separado y no deja enviar
+# el issue si falta un campo marcado como obligatorio (required: true).
+# Ojo: esto solo se aplica en la web de GitHub. Un issue creado por la API
+# (por ejemplo, por un agente) se salta el formulario.
+name: Tarea
+description: Una tarea del laboratorio, con objetivo y criterios de aceptación.
+title: "[Tarea]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Toda tarea empieza con un issue. Usa solo datos sintéticos: nada real ni nombres del trabajo.
+
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: Qué se quiere lograr y por qué, en una o dos frases.
+      placeholder: Que BRIDGE rechace los registros con llave duplicada.
+    validations:
+      required: true
+
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: Una línea por criterio. El tester escribe al menos un test por cada uno.
+      value: |
+        - [ ] 1.
+        - [ ] 2.
+    validations:
+      required: true
+
+  - type: textarea
+    id: notas
+    attributes:
+      label: Notas
+      description: Contexto extra, dudas o enlaces (opcional).
+    validations:
+      required: false
