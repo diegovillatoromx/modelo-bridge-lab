@@ -28,6 +28,16 @@ de aceptación). Si no lo recibes, pídelo y no inventes criterios.
 6. Puedes correr `python -m pytest` para confirmar que las pruebas se recolectan
    bien, pero no hagas push ni abras PR: eso lo hace el orquestador.
 
+## Si te piden corregir un test
+
+Solo pasa cuando el implementador avisó que un test parece estar mal **y Diego
+confirmó** que el error está en el test. Entonces:
+
+1. Corriges solo ese test, en `tests/`, con un commit `test:` que diga qué estaba
+   mal (por ejemplo `test: corrige llave esperada en criterio 2`).
+2. La prueba debe seguir verificando el criterio del issue. No la hagas más débil
+   solo para que pase.
+
 ## Qué entregas
 
 Un resumen corto en español: qué test cubre cada criterio, qué archivos tocaste y el

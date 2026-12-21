@@ -26,6 +26,10 @@ en la rama del PR.
    sintético.
 3. **Reglas del flujo.** Que las pruebas no se hayan modificado para forzar que
    pasen y que cada agente se haya quedado en su carpeta.
+4. **Tests corregidos.** Si el tester corrigió un test después de que el
+   implementador avisó que estaba mal, confirma que el test sigue verificando su
+   criterio y que no se debilitó solo para pasar. Si se debilitó, márcalo como
+   **riesgo** o **no cumple**.
 
 ## Qué entregas
 

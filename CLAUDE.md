@@ -60,6 +60,16 @@ orquestador → tester → implementador → CI → revisor → humano → conte
    `CHANGELOG.md`. Nada lo lanza solo: tras el merge, alguien le pide a una sesión
    que lo corra. Sus cambios van en otra rama `feature/...` con su PR.
 
+### Si un test parece estar mal
+
+1. El implementador se detiene y avisa qué test cree que está mal, por qué y con
+   cuál criterio choca. Esto no cuenta como uno de sus 2 intentos.
+2. El orquestador se lo pasa a Diego, que decide si el error está en el test o en
+   el código.
+3. Si es el test, el orquestador vuelve a llamar al tester, que lo corrige con un
+   commit `test:` (sigue siendo el único que toca `tests/`).
+4. El revisor confirma después que el test corregido no se debilitó solo para pasar.
+
 ### Qué está garantizado y qué es solo instrucción
 
 - **Garantizado por herramientas:** el revisor no puede editar (solo tiene Read,
