@@ -1,0 +1,2 @@
+# Apaga la opción de abrir un issue en blanco: en la web solo queda el formulario "Tarea".
+blank_issues_enabled: false
