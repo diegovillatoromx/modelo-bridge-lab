@@ -50,7 +50,8 @@ orquestador → tester → implementador → CI → revisor → humano → conte
    `fix:`. Si la CI falla, máximo 2 intentos de corrección; luego se detiene y avisa.
 4. **CI**: el check `pytest` corre en el PR. La regla de `main` no deja fusionar si
    está en rojo.
-5. **revisor** (`.claude/agents/revisor.md`): solo lectura. Devuelve el texto de la
+5. **revisor** (`.claude/agents/revisor.md`): solo lee (por instrucción; ver
+   "Qué está garantizado" más abajo). Devuelve el texto de la
    revisión con checklist por criterio (cumple / no cumple / riesgo), revisión de
    datos reales y firma `[revisor]`. **El orquestador publica ese texto tal cual**
    en el PR. Como el PR y la revisión salen del mismo usuario de GitHub, queda
@@ -72,13 +73,20 @@ orquestador → tester → implementador → CI → revisor → humano → conte
 
 ### Qué está garantizado y qué es solo instrucción
 
-- **Garantizado por herramientas:** el revisor no puede editar (solo tiene Read,
-  Grep y Glob); el check `pytest` lo exige la regla de `main`; los campos
-  obligatorios del formulario de issue (solo en la web).
-- **Solo instrucción:** las carpetas que toca cada agente, el máximo de 2
-  intentos, los prefijos de commit y el orden del flujo. Las herramientas de
-  edición no se pueden limitar por carpeta desde la cabecera del agente; se podría
-  reforzar más adelante con hooks.
+- **Garantizado hoy:** solo las reglas de GitHub sobre `main`. Todo cambio entra
+  por un PR (no se puede hacer push directo) y el check `pytest` tiene que estar
+  en verde para fusionar.
+- **Solo instrucción:** todo lo que dicen los subagentes. En las sesiones de
+  Claude Duet los archivos de `.claude/agents/` se usan como instrucciones: la
+  sesión corre un agente general que sigue el `.md`, y sus herramientas **no se
+  limitan**. Por ejemplo, el revisor tiene `tools: Read, Grep, Glob`, pero en
+  Duet podría editar; que no lo haga depende de que siga sus instrucciones. Lo
+  mismo vale para las carpetas que toca cada agente, el máximo de 2 intentos,
+  los prefijos de commit y el orden del flujo.
+- **El campo `tools`** de un subagente solo se aplica si Claude Code arranca
+  dentro de la carpeta del repo, porque solo así carga `.claude/agents/`.
+- Los campos obligatorios del formulario de issue solo obligan en la web de
+  GitHub (ver la regla 6).
 
 ## Estructura del proyecto
 
