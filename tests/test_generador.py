@@ -435,6 +435,53 @@ def test_criterio_4_porcentajes_son_configurables(tmp_path):
     assert conteo == {"ganador": 200, "duplicado_exacto": 10, "llave_disfrazada": 20}
 
 
+PARAMETROS_PCT = ("pct_exacto", "pct_otros_valores", "pct_disfrazado", "pct_llave_nula")
+ARCHIVOS = ("modelo.csv", "esperado.csv", "bridge_esperado.csv")
+
+
+def assert_sin_archivos(carpeta):
+    """Tras un error no debe quedar ningún archivo a medias."""
+    for nombre in ARCHIVOS:
+        assert not (carpeta / nombre).exists(), nombre
+
+
+@pytest.mark.parametrize("valor", [-0.01, 1.01], ids=["negativo", "mayor_que_1"])
+@pytest.mark.parametrize("parametro", PARAMETROS_PCT)
+def test_criterio_4_porcentaje_fuera_de_rango_da_error(gen, tmp_path, parametro, valor):
+    # Con n=10, round(10 * 1.01) = 10 y round(10 * -0.01) = 0: ninguno de los dos
+    # pide más inyecciones que registros, así que el error solo puede venir de
+    # validar que el porcentaje esté entre 0 y 1.
+    carpeta = tmp_path / "salida"
+    with pytest.raises(ValueError):
+        gen.generar_archivos(carpeta, 10, SEMILLA, **{parametro: valor})
+    assert_sin_archivos(carpeta)
+
+
+@pytest.mark.parametrize("parametro", PARAMETROS_PCT)
+def test_criterio_4_porcentaje_en_los_limites_es_valido(gen, tmp_path, parametro):
+    # 0 y 1 son válidos: 1.0 en un parámetro con los demás en 0 no da error.
+    pcts = {p: 0.0 for p in PARAMETROS_PCT}
+    pcts[parametro] = 1.0
+    rutas = gen.generar_archivos(tmp_path, 10, SEMILLA, **pcts)
+    _, modelo = leer_csv(rutas["modelo"])
+    assert len(modelo) == 10 + 10
+
+
+def test_criterio_4_mas_inyecciones_que_registros_da_error(gen, tmp_path):
+    # 6 + 6 = 12 inyecciones para 10 registros: cada original admite solo una.
+    carpeta = tmp_path / "salida"
+    with pytest.raises(ValueError):
+        gen.generar_archivos(carpeta, 10, SEMILLA, pct_exacto=0.6, pct_otros_valores=0.6)
+    assert_sin_archivos(carpeta)
+
+
+def test_criterio_4_inyecciones_igual_a_registros_es_valido(gen, tmp_path):
+    # 5 + 5 = 10 inyecciones para 10 registros: justo en el límite, no da error.
+    rutas = gen.generar_archivos(tmp_path, 10, SEMILLA, pct_exacto=0.5, pct_otros_valores=0.5)
+    _, modelo = leer_csv(rutas["modelo"])
+    assert len(modelo) == 20
+
+
 def test_criterio_4_motivo_pasa_y_capa_son_coherentes(datos_inyectados):
     for d in datos_inyectados["esperado"]:
         assert d["motivo"] in MOTIVOS, d
