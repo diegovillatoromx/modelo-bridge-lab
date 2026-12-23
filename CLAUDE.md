@@ -30,6 +30,11 @@ Simula el paso de datos entre dos capas:
    `## Criterios de aceptación` (una línea por criterio), como el formulario
    `.github/ISSUE_TEMPLATE/tarea.yml`. El formulario solo obliga en la web de
    GitHub: un agente que crea issues por la API debe seguir este formato a mano.
+7. **Firma en GitHub.** Todo comentario que un agente publique en GitHub (en un
+   issue, un PR o una revisión) empieza con su rol entre corchetes, en la primera
+   línea y una sola vez, por ejemplo `[orquestador]`, `[revisor]` o `[contexto]`.
+   Va al inicio para que se vea quién habla antes de leer. Todos publican con el
+   mismo usuario de GitHub, así que la firma es lo único que dice quién escribió.
 
 ## Flujo de trabajo con subagentes
 
@@ -82,7 +87,7 @@ orquestador → tester → implementador → CI → revisor → humano → conte
   limitan**. Por ejemplo, el revisor tiene `tools: Read, Grep, Glob`, pero en
   Duet podría editar; que no lo haga depende de que siga sus instrucciones. Lo
   mismo vale para las carpetas que toca cada agente, el máximo de 2 intentos,
-  los prefijos de commit y el orden del flujo.
+  los prefijos de commit, las firmas de los comentarios y el orden del flujo.
 - **El campo `tools`** de un subagente solo se aplica si Claude Code arranca
   dentro de la carpeta del repo, porque solo así carga `.claude/agents/`.
 - Los campos obligatorios del formulario de issue solo obligan en la web de

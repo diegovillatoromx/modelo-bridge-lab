@@ -6,6 +6,8 @@ Closes #N
 
 ## Checklist
 
+<!-- Lo que no aplica se escribe "N/A" al final de la línea y su casilla nunca se marca. -->
+
 - [ ] La descripción dice `Closes #N` con el número real del issue.
 - [ ] Hay al menos un test por cada criterio de aceptación del issue.
 - [ ] Las pruebas se escribieron antes del código (commits `test:` primero).
