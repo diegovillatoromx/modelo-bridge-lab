@@ -262,9 +262,11 @@ def reglas_referencia(filas):
         for i in indices:
             if i == ganadora:
                 decisiones[i].update(pasa_a_bridge="si", motivo="ganador", capa_rechazo="")
-            elif llave_cruda(filas[i]) == llave_cruda(filas[ganadora]):
+            elif llave_cruda(filas[i]) == llave:
+                # El motivo describe a la perdedora: su propia llave ya venía limpia.
                 decisiones[i].update(pasa_a_bridge="no", motivo="sustituido_por_mas_reciente", capa_rechazo="BRIDGE")
             else:
+                # Su propia llave traía espacios o minúsculas (no importa cómo venía la ganadora).
                 decisiones[i].update(pasa_a_bridge="no", motivo="llave_disfrazada", capa_rechazo="BRIDGE")
         g = filas[ganadora]
         primera = min(indices, key=lambda i: datetime.strptime(filas[i]["fecha_carga"], FORMATO_TS))
@@ -375,6 +377,24 @@ def test_criterio_2_bridge_guarda_la_llave_normalizada(gen):
     )
 
 
+def test_criterio_2_bridge_guarda_la_llave_normalizada_aunque_gane_la_disfrazada(gen):
+    limpia = fila(saldo="100.00", fecha_carga="2025-02-01 08:00:00")
+    disfrazada = fila(
+        contrato_id=" 0000000001 ",
+        fecha_corte="2025-01-31 ",
+        promotor_id=" p0001",
+        saldo="200.00",
+        fecha_carga="2025-02-02 08:00:00",
+    )
+    decisiones, bridge = gen.aplicar_reglas([limpia, disfrazada])
+    assert motivos(decisiones) == ["sustituido_por_mas_reciente", "ganador"]
+    # esperado guarda la llave cruda de la ganadora; BRIDGE, la normalizada.
+    assert llave_cruda(decisiones[1]) == (" 0000000001 ", "2025-01-31 ", " p0001")
+    assert len(bridge) == 1
+    assert llave_cruda(bridge[0]) == ("0000000001", "2025-01-31", "P0001")
+    assert bridge[0]["saldo"] == "200.00"
+
+
 def test_criterio_2_dataset_tiene_contrato_y_fecha_con_varios_promotores_ganadores(datos_inyectados):
     modelo = datos_inyectados["modelo"]
     promotores = defaultdict(set)
@@ -408,17 +428,60 @@ def test_criterio_3_otra_semilla_cambia_el_modelo(gen, tmp_path):
 # ---------------------------------------------------------------------------
 
 
+def verificar_conteos(datos, n, pct_exacto, pct_otros_valores, pct_disfrazado, pct_llave_nula):
+    """Comprueba los conteos por motivo según las inyecciones pedidas.
+
+    Una fila disfrazada puede ganar (si su fecha_carga es la más reciente). En ese
+    caso pierde la original, que tiene la llave limpia y queda como
+    ``sustituido_por_mas_reciente``. Por eso no hay correspondencia fija entre la
+    inyección "disfrazado" y un motivo, y se cuenta así:
+
+    - disfrazadas = filas con llave no nula cuya llave cruda != llave normalizada;
+    - llave_disfrazada + disfrazadas ganadoras == disfrazadas;
+    - sustituido_por_mas_reciente == inyecciones de otros valores + disfrazadas ganadoras.
+
+    Devuelve ``(llave_disfrazada, disfrazadas_ganadoras)``.
+    """
+    modelo = datos["modelo"]
+    esperado = datos["esperado"]
+    n_exacto = round(n * pct_exacto)
+    n_otros = round(n * pct_otros_valores)
+    n_disfrazado = round(n * pct_disfrazado)
+    n_nula = round(n * pct_llave_nula)
+    total = n + n_exacto + n_otros + n_disfrazado + n_nula
+    assert len(modelo) == len(esperado) == total
+
+    disfrazadas = {
+        i
+        for i, f in enumerate(modelo)
+        if all(parte != "" for parte in llave_norm(f)) and llave_cruda(f) != llave_norm(f)
+    }
+    assert len(disfrazadas) == n_disfrazado
+
+    motivo_por_fila = {int(d["fila"]) - 1: d["motivo"] for d in esperado}
+    # Una fila disfrazada solo puede ganar o quedar como llave_disfrazada...
+    assert {motivo_por_fila[i] for i in disfrazadas} <= {"ganador", "llave_disfrazada"}
+    # ...y toda llave_disfrazada es una fila disfrazada.
+    assert {i for i, m in motivo_por_fila.items() if m == "llave_disfrazada"} <= disfrazadas
+
+    conteo = Counter(motivos(esperado))
+    assert set(conteo) <= MOTIVOS
+    ganadoras_disfrazadas = sum(1 for i in disfrazadas if motivo_por_fila[i] == "ganador")
+    assert conteo["ganador"] == n
+    assert conteo["duplicado_exacto"] == n_exacto
+    assert conteo["llave_nula"] == n_nula
+    assert conteo["llave_disfrazada"] + ganadoras_disfrazadas == n_disfrazado
+    assert conteo["sustituido_por_mas_reciente"] == n_otros + ganadoras_disfrazadas
+    return conteo["llave_disfrazada"], ganadoras_disfrazadas
+
+
 def test_criterio_4_conteos_por_motivo_con_inyecciones(datos_inyectados):
     assert len(datos_inyectados["modelo"]) == 1380
-    assert len(datos_inyectados["esperado"]) == 1380
-    conteo = Counter(motivos(datos_inyectados["esperado"]))
-    assert conteo == {
-        "ganador": 1000,
-        "duplicado_exacto": 100,
-        "sustituido_por_mas_reciente": 200,
-        "llave_disfrazada": 50,
-        "llave_nula": 30,
-    }
+    perdedoras, ganadoras = verificar_conteos(datos_inyectados, 1000, **PCTS_INYECCION)
+    # Con 50 disfrazadas, el dataset ejercita los dos casos de la regla:
+    # disfrazadas que pierden y disfrazadas que ganan.
+    assert perdedoras > 0
+    assert ganadoras > 0
 
 
 def test_criterio_4_sin_inyecciones_todas_las_filas_ganan(datos_limpios):
@@ -431,8 +494,9 @@ def test_criterio_4_porcentajes_son_configurables(tmp_path):
         tmp_path, 200, semilla=5, pct_exacto=0.05, pct_otros_valores=0.0, pct_disfrazado=0.10, pct_llave_nula=0.0
     )
     assert len(datos["modelo"]) == 200 + 10 + 20
-    conteo = Counter(motivos(datos["esperado"]))
-    assert conteo == {"ganador": 200, "duplicado_exacto": 10, "llave_disfrazada": 20}
+    verificar_conteos(
+        datos, 200, pct_exacto=0.05, pct_otros_valores=0.0, pct_disfrazado=0.10, pct_llave_nula=0.0
+    )
 
 
 PARAMETROS_PCT = ("pct_exacto", "pct_otros_valores", "pct_disfrazado", "pct_llave_nula")
@@ -511,18 +575,45 @@ def test_criterio_4_disfrazado_mas_nuevo_gana(gen):
     original = fila(fecha_carga="2025-02-01 08:00:00")
     disfrazado = fila(contrato_id=" 0000000001 ", promotor_id="p0001", saldo="300.00", fecha_carga="2025-02-04 08:00:00")
     decisiones, bridge = gen.aplicar_reglas([original, disfrazado])
-    assert motivos(decisiones) == ["llave_disfrazada", "ganador"]
+    # El motivo describe a la perdedora: la original tenía la llave limpia.
+    assert motivos(decisiones) == ["sustituido_por_mas_reciente", "ganador"]
     assert decisiones[0]["capa_rechazo"] == "BRIDGE"
     assert len(bridge) == 1
     assert bridge[0]["saldo"] == "300.00"
-    assert bridge[0]["promotor_id"] == "P0001"
+    assert llave_cruda(bridge[0]) == ("0000000001", "2025-01-31", "P0001")
 
 
 def test_criterio_4_disfrazado_mas_viejo_pierde(gen):
     original = fila(fecha_carga="2025-02-04 08:00:00")
     disfrazado = fila(promotor_id="p0001", saldo="300.00", fecha_carga="2025-02-01 08:00:00")
     decisiones, _ = gen.aplicar_reglas([original, disfrazado])
+    # La perdedora traía minúsculas en su propia llave.
     assert motivos(decisiones) == ["ganador", "llave_disfrazada"]
+
+
+def test_criterio_4_dos_disfrazadas_distintas_de_la_misma_llave(gen):
+    original = fila(saldo="100.00", fecha_carga="2025-02-01 08:00:00")
+    disfrazada_1 = fila(contrato_id=" 0000000001", saldo="200.00", fecha_carga="2025-02-02 08:00:00")
+    disfrazada_2 = fila(promotor_id="p0001 ", saldo="300.00", fecha_carga="2025-02-03 08:00:00")
+    decisiones, bridge = gen.aplicar_reglas([original, disfrazada_1, disfrazada_2])
+    # Gana la más reciente (disfrazada_2). La original perdió con llave limpia;
+    # disfrazada_1 perdió con su propia llave disfrazada, distinta de la ganadora.
+    assert motivos(decisiones) == ["sustituido_por_mas_reciente", "llave_disfrazada", "ganador"]
+    assert len(bridge) == 1
+    assert bridge[0]["saldo"] == "300.00"
+    assert llave_cruda(bridge[0]) == ("0000000001", "2025-01-31", "P0001")
+
+
+def test_criterio_4_misma_llave_disfrazada_repetida_pierde_como_disfrazada(gen):
+    # Las dos filas traen exactamente la misma llave disfrazada (cruda igual a la
+    # de la ganadora). Aun así la perdedora es llave_disfrazada: el motivo se
+    # decide por su propia llave, no comparando con la de la ganadora.
+    vieja = fila(promotor_id="p0001", saldo="100.00", fecha_carga="2025-02-01 08:00:00")
+    nueva = fila(promotor_id="p0001", saldo="200.00", fecha_carga="2025-02-02 08:00:00")
+    decisiones, bridge = gen.aplicar_reglas([vieja, nueva])
+    assert motivos(decisiones) == ["llave_disfrazada", "ganador"]
+    assert bridge[0]["saldo"] == "200.00"
+    assert llave_cruda(bridge[0]) == ("0000000001", "2025-01-31", "P0001")
 
 
 def test_criterio_4_fila_identica_es_duplicado_exacto_en_modelo(gen):
@@ -571,14 +662,23 @@ def test_criterio_4_desempate_misma_fecha_carga_gana_la_posterior(gen, orden):
     assert bridge[0]["saldo"] == filas[1]["saldo"]
 
 
-@pytest.mark.parametrize("orden", ["original_primero", "disfrazado_primero"])
-def test_criterio_4_desempate_con_llave_disfrazada_gana_la_posterior(gen, orden):
+@pytest.mark.parametrize(
+    ("orden", "motivo_perdedora"),
+    [
+        # Gana la disfrazada (llegó después); pierde la original, con llave limpia.
+        ("original_primero", "sustituido_por_mas_reciente"),
+        # Gana la original (llegó después); pierde la disfrazada.
+        ("disfrazado_primero", "llave_disfrazada"),
+    ],
+)
+def test_criterio_4_desempate_con_llave_disfrazada_gana_la_posterior(gen, orden, motivo_perdedora):
     original = fila(saldo="100.00", fecha_carga="2025-02-01 08:00:00")
     disfrazado = fila(promotor_id="p0001 ", saldo="200.00", fecha_carga="2025-02-01 08:00:00")
     filas = [original, disfrazado] if orden == "original_primero" else [disfrazado, original]
     decisiones, bridge = gen.aplicar_reglas(filas)
-    assert motivos(decisiones) == ["llave_disfrazada", "ganador"]
+    assert motivos(decisiones) == [motivo_perdedora, "ganador"]
     assert bridge[0]["saldo"] == filas[1]["saldo"]
+    assert llave_cruda(bridge[0]) == ("0000000001", "2025-01-31", "P0001")
 
 
 def test_criterio_4_cada_rechazo_tiene_su_causa_en_el_dataset(datos_inyectados):
@@ -595,15 +695,23 @@ def test_criterio_4_cada_rechazo_tiene_su_causa_en_el_dataset(datos_inyectados):
         elif d["motivo"] == "llave_nula":
             assert any(f[c].strip() == "" for c in LLAVE_BRIDGE), d
         elif d["motivo"] in ("sustituido_por_mas_reciente", "llave_disfrazada"):
+            # Existe una ganadora de su llave normalizada, que es otra fila y es más reciente
+            # (o igual de reciente pero llegó después).
             n_g = ganadora_por_llave[llave_norm(f)]
             g = modelo[n_g - 1]
             assert n_g != n, d
             assert g["fecha_carga"] >= f["fecha_carga"], d
+            if g["fecha_carga"] == f["fecha_carga"]:
+                assert n_g > n, d
+            assert g != f, d
+            # El motivo describe a la perdedora, según su propia llave cruda.
             if d["motivo"] == "sustituido_por_mas_reciente":
-                assert llave_cruda(g) == llave_cruda(f), d
-                assert g["saldo"] != f["saldo"], d
+                assert llave_cruda(f) == llave_norm(f), d
+                if llave_cruda(g) == llave_cruda(f):
+                    # Par de "otros valores": misma llave limpia y otro saldo.
+                    assert g["saldo"] != f["saldo"], d
             else:
-                assert llave_cruda(g) != llave_cruda(f), d
+                assert llave_cruda(f) != llave_norm(f), d
 
 
 # ---------------------------------------------------------------------------
@@ -672,10 +780,11 @@ def test_criterio_5_primera_y_ultima_actualizacion(gen):
         fila(promotor_id="", fecha_carga="2025-01-31 23:59:59"),  # llave nula
     ]
     decisiones, bridge = gen.aplicar_reglas(filas)
-    # La ganadora es la disfrazada: las otras dos solo coinciden con ella al normalizar.
+    # La ganadora es la disfrazada. Las otras dos pierden con su llave limpia,
+    # así que su motivo es sustituido_por_mas_reciente (el motivo describe a la perdedora).
     assert motivos(decisiones) == [
-        "llave_disfrazada",
-        "llave_disfrazada",
+        "sustituido_por_mas_reciente",
+        "sustituido_por_mas_reciente",
         "ganador",
         "duplicado_exacto",
         "llave_nula",
