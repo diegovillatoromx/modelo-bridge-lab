@@ -36,6 +36,8 @@ en la rama del PR.
 Solo el texto de la revisión, en Markdown y en español, con este formato:
 
 ```
+[revisor]
+
 ## Revisión
 
 | # | Criterio | Resultado | Nota |
@@ -45,9 +47,8 @@ Solo el texto de la revisión, en Markdown y en español, con este formato:
 **Datos reales:** ninguno encontrado / encontrado en <archivo:línea>
 
 **Otros comentarios:** ...
-
-[revisor]
 ```
 
-Siempre termina con la firma `[revisor]`. El orquestador publica tu texto tal cual
+Siempre empieza con la firma `[revisor]` en la primera línea (regla 7 de
+`CLAUDE.md`). El orquestador publica tu texto tal cual
 como comentario de revisión en el PR.

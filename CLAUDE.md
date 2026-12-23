@@ -31,9 +31,10 @@ Simula el paso de datos entre dos capas:
    `.github/ISSUE_TEMPLATE/tarea.yml`. El formulario solo obliga en la web de
    GitHub: un agente que crea issues por la API debe seguir este formato a mano.
 7. **Firma en GitHub.** Todo comentario que un agente publique en GitHub (en un
-   issue, un PR o una revisión) termina con su rol entre corchetes, por ejemplo
-   `[orquestador]`, `[revisor]` o `[contexto]`. Todos publican con el mismo
-   usuario de GitHub, así que la firma es lo único que dice quién escribió.
+   issue, un PR o una revisión) empieza con su rol entre corchetes, en la primera
+   línea y una sola vez, por ejemplo `[orquestador]`, `[revisor]` o `[contexto]`.
+   Va al inicio para que se vea quién habla antes de leer. Todos publican con el
+   mismo usuario de GitHub, así que la firma es lo único que dice quién escribió.
 
 ## Flujo de trabajo con subagentes
 
