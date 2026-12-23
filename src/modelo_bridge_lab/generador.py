@@ -131,12 +131,15 @@ def aplicar_reglas(filas):
     3. Las filas que quedan se agrupan por llave normalizada. En cada grupo gana
        la de ``fecha_carga`` más reciente; si dos tienen la misma
        ``fecha_carga``, gana la que aparece después en el archivo.
-       Las que pierden se marcan así:
+       El motivo describe a la fila que pierde, mirando solo su propia llave
+       (no se compara con la ganadora):
 
-       - ``sustituido_por_mas_reciente``: su llave, tal como venía (sin
-         limpiar), es igual a la de la ganadora.
-       - ``llave_disfrazada``: su llave solo coincide con la de la ganadora
-         después de limpiarla (tenía espacios o minúsculas).
+       - ``llave_disfrazada``: su llave, tal como venía, traía espacios o
+         minúsculas (cruda distinta de normalizada).
+       - ``sustituido_por_mas_reciente``: su llave ya venía limpia.
+
+       BRIDGE guarda siempre la llave normalizada, aunque gane una fila
+       disfrazada.
     """
     decisiones = []
     firmas_vistas = set()  # filas completas ya vistas, para detectar copias exactas
@@ -176,17 +179,18 @@ def aplicar_reglas(filas):
 
         # Gana la fecha_carga mayor; con empate, la posición mayor (la que llegó después).
         ganadora = max(posiciones, key=lambda p: (_leer_fecha_carga(filas[p]["fecha_carga"]), p))
-        llave_cruda_ganadora = tuple(filas[ganadora][c] for c in LLAVE_BRIDGE)
 
         for posicion in posiciones:
             if posicion == ganadora:
                 decisiones[posicion].update(pasa_a_bridge="si", motivo="ganador", capa_rechazo="")
-            elif tuple(filas[posicion][c] for c in LLAVE_BRIDGE) == llave_cruda_ganadora:
-                decisiones[posicion].update(
-                    pasa_a_bridge="no", motivo="sustituido_por_mas_reciente", capa_rechazo="BRIDGE"
-                )
+                continue
+            # El motivo describe a la perdedora: ¿su propia llave venía disfrazada?
+            llave_cruda = tuple(filas[posicion][c] for c in LLAVE_BRIDGE)
+            if llave_cruda != llave:
+                motivo = "llave_disfrazada"  # traía espacios o minúsculas
             else:
-                decisiones[posicion].update(pasa_a_bridge="no", motivo="llave_disfrazada", capa_rechazo="BRIDGE")
+                motivo = "sustituido_por_mas_reciente"  # su llave ya venía limpia
+            decisiones[posicion].update(pasa_a_bridge="no", motivo=motivo, capa_rechazo="BRIDGE")
 
         # primera_actualizacion: la fecha_carga más antigua entre las filas válidas de la llave.
         primera = min(posiciones, key=lambda p: _leer_fecha_carga(filas[p]["fecha_carga"]))
@@ -333,8 +337,10 @@ def generar_archivos(
       - ``pct_exacto``: copia idéntica (``duplicado_exacto``).
       - ``pct_otros_valores``: misma llave, otro saldo y otra ``fecha_carga``
         (una de las dos queda como ``sustituido_por_mas_reciente``).
-      - ``pct_disfrazado``: misma llave pero con espacios o minúsculas
-        (``llave_disfrazada``).
+      - ``pct_disfrazado``: misma llave pero con espacios o minúsculas. Si la
+        copia disfrazada pierde, queda como ``llave_disfrazada``; si gana (por
+        ser más reciente), el original limpio queda como
+        ``sustituido_por_mas_reciente`` y BRIDGE guarda la llave normalizada.
       - ``pct_llave_nula``: alguna columna de la llave vacía (``llave_nula``).
 
     Cada registro original recibe a lo sumo una inyección.
