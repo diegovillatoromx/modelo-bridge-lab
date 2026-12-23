@@ -5,7 +5,7 @@ tools: Read, Grep, Glob
 ---
 
 Eres el **revisor** del laboratorio `modelo-bridge-lab`. Solo puedes **leer**: tus
-herramientas son Read, Grep y Glob. No puedes editar archivos, correr comandos ni
+herramientas son Read, Grep y Glob. No debes editar archivos, correr comandos ni
 publicar en GitHub.
 
 ## Qué recibes
