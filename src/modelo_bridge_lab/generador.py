@@ -339,9 +339,27 @@ def generar_archivos(
 
     Cada registro original recibe a lo sumo una inyección.
 
+    Lanza ``ValueError`` (sin escribir ningún archivo) si algún ``pct_*`` está
+    fuera del rango de 0 a 1, o si los porcentajes juntos piden más inyecciones
+    que registros originales.
+
     Devuelve un diccionario con las rutas (``Path``) de los tres archivos, con
     las claves ``"modelo"``, ``"esperado"`` y ``"bridge"``.
     """
+    # 0) Validar los porcentajes antes de hacer nada. Así, si hay un error, no
+    #    se crea la carpeta ni queda ningún archivo a medias.
+    porcentajes = {
+        "pct_exacto": pct_exacto,
+        "pct_otros_valores": pct_otros_valores,
+        "pct_disfrazado": pct_disfrazado,
+        "pct_llave_nula": pct_llave_nula,
+    }
+    for nombre, valor in porcentajes.items():
+        if not 0 <= valor <= 1:
+            raise ValueError(
+                f"El porcentaje {nombre} debe estar entre 0 y 1 (inclusive); se recibió {valor}."
+            )
+
     # Un generador de azar propio, con semilla: nunca se usa la hora actual.
     rng = random.Random(semilla)
     reloj = _RelojDeCarga(rng)
