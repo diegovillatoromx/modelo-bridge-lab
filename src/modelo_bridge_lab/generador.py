@@ -66,6 +66,8 @@ COLUMNAS_BRIDGE = (
 ESTATUS = ("VIGENTE", "VENCIDO", "LIQUIDADO")
 
 #: Formato de ``fecha_carga`` (un TIMESTAMP escrito como texto).
+#: La hora está en UTC. El texto no lleva zona (ni "Z" ni "+00:00"), igual que
+#: el formato que BigQuery lee como UTC cuando no se indica zona.
 FORMATO_FECHA_CARGA = "%Y-%m-%d %H:%M:%S"
 
 # Fechas de corte fijas (siempre fin de mes). Son fijas a propósito: si
