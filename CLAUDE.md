@@ -35,6 +35,12 @@ Simula el paso de datos entre dos capas:
    línea y una sola vez, por ejemplo `[orquestador]`, `[revisor]` o `[contexto]`.
    Va al inicio para que se vea quién habla antes de leer. Todos publican con el
    mismo usuario de GitHub, así que la firma es lo único que dice quién escribió.
+8. **Hilos de revisión.** Los agentes responden los comentarios de revisión, pero
+   **nunca resuelven los hilos**. Cada hilo lo resuelve quien hizo el comentario:
+   así esa persona confirma que la respuesta le basta. Los hilos que abre un
+   agente (por ejemplo `[revisor]`) los resuelve Diego. Como todos publican con el
+   mismo usuario de GitHub, GitHub deja que cualquiera resuelva cualquier hilo:
+   esta regla depende de que el agente la siga.
 
 ## Flujo de trabajo con subagentes
 
@@ -87,7 +93,8 @@ orquestador → tester → implementador → CI → revisor → humano → conte
   limitan**. Por ejemplo, el revisor tiene `tools: Read, Grep, Glob`, pero en
   Duet podría editar; que no lo haga depende de que siga sus instrucciones. Lo
   mismo vale para las carpetas que toca cada agente, el máximo de 2 intentos,
-  los prefijos de commit, las firmas de los comentarios y el orden del flujo.
+  los prefijos de commit, las firmas de los comentarios, quién resuelve los
+  hilos de revisión y el orden del flujo.
 - **El campo `tools`** de un subagente solo se aplica si Claude Code arranca
   dentro de la carpeta del repo, porque solo así carga `.claude/agents/`.
 - Los campos obligatorios del formulario de issue solo obligan en la web de
