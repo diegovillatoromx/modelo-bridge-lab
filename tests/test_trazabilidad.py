@@ -548,6 +548,52 @@ def test_criterio_6_implementador_no_puede_tocar_carpeta_con_prefijo_parecido(tr
     assert "carpeta" in tipos(hallazgos(traz, repo))
 
 
+# Rutas con acentos o espacios. Con ``core.quotePath`` en su valor por defecto
+# (``true``), ``git diff --name-only`` entrecomilla las rutas con caracteres no
+# ASCII: ``src/ñ.py`` sale como ``"src/\303\261.py"``, que ya no empieza con
+# ``src/``. El verificador debe ver la ruta real. Se fija ``core.quotePath=true``
+# en el repo de prueba para que el resultado no dependa de la configuración
+# global de quien corre los tests (en el runner de CI es el valor por defecto).
+
+
+def _con_quotepath_por_defecto(repo):
+    git(repo, "config", "core.quotePath", "true")
+
+
+def test_criterio_6_orquestador_crea_archivo_con_acento_en_src(traz, repo):
+    _con_quotepath_por_defecto(repo)
+    c = commit_agente(repo, "orquestador", {"src/paquete_demo/módulo_ñ.py": "Z = 3\n"})
+    carpeta = de_tipo(hallazgos(traz, repo), "carpeta")
+    assert carpeta != []
+    assert all(h.commit == c for h in carpeta)
+
+
+def test_criterio_6_orquestador_crea_archivo_con_acento_en_tests(traz, repo):
+    _con_quotepath_por_defecto(repo)
+    c = commit_agente(repo, "orquestador", {"tests/prueba_ñ.py": "def test_n():\n    pass\n"})
+    carpeta = de_tipo(hallazgos(traz, repo), "carpeta")
+    assert carpeta != []
+    assert all(h.commit == c for h in carpeta)
+
+
+def test_criterio_6_implementador_crea_archivo_con_acento_en_src(traz, repo):
+    _con_quotepath_por_defecto(repo)
+    commit_agente(repo, "implementador", {"src/paquete_demo/módulo_ñ.py": "Z = 3\n"})
+    assert hallazgos(traz, repo) == []
+
+
+def test_criterio_6_tester_crea_archivo_con_acento_en_tests(traz, repo):
+    _con_quotepath_por_defecto(repo)
+    commit_agente(repo, "tester", {"tests/prueba_ñ.py": "def test_n():\n    pass\n"})
+    assert hallazgos(traz, repo) == []
+
+
+def test_criterio_6_implementador_crea_archivo_con_espacio_en_src(traz, repo):
+    _con_quotepath_por_defecto(repo)
+    commit_agente(repo, "implementador", {"src/paquete_demo/modulo nuevo.py": "W = 4\n"})
+    assert hallazgos(traz, repo) == []
+
+
 # ---------------------------------------------------------------------------
 # Criterios 3 y 7: humanos y merges exentos
 # ---------------------------------------------------------------------------
