@@ -1,0 +1,44 @@
+# Workflow de GitHub Actions: revisa la trazabilidad de los commits de agentes
+# (regla 9 de CLAUDE.md) en cada pull request hacia main.
+#
+# Solo revisa los commits nuevos del PR: los que están en la rama del PR y no
+# en main. Los merges y los commits humanos quedan exentos.
+#
+# Límite: este workflow y el verificador corren con el código del propio PR.
+# Un PR que los cambie podría debilitarlos; por eso esos PR se avisan al inicio
+# de su descripción.
+name: trazabilidad
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  trazabilidad:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Baja el código con toda la historia (fetch-depth: 0). Hace falta
+      #    para ver cada commit del PR, sus trailers y sus archivos.
+      - name: Bajar el código con toda la historia
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 2. Instala Python 3.12. El verificador solo usa la biblioteca estándar.
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Corre el verificador sobre base..head: base es el último commit de
+      #    main que conoce el PR y head es el último commit de la rama del PR.
+      #    Los valores pasan por variables de entorno, no pegados en el comando.
+      - name: Revisar los commits del PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PYTHONPATH: src
+        run: python -m modelo_bridge_lab.trazabilidad --base "$BASE_SHA" --head "$HEAD_SHA"
