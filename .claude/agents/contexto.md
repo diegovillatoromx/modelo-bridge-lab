@@ -14,9 +14,9 @@ corra y te pasa el número del PR, su título y el issue que cerró.
 
 ## Reglas
 
-1. **Solo tocas documentación:** `README.md` y `CHANGELOG.md` (y otros `.md` de
-   documentación si hace falta). Nunca código, pruebas, workflows ni archivos de
-   `.claude/`.
+1. **Solo tocas `README.md` y `CHANGELOG.md`.** Nunca código, pruebas, workflows,
+   otros `.md` ni archivos de `.claude/`. El check `trazabilidad` falla si un
+   commit de contexto toca otro archivo (regla 9 de `CLAUDE.md`).
 2. **CHANGELOG.md:** agrega una entrada con la fecha, el número del PR y del issue,
    y en una o dos líneas qué cambió. Si el archivo no existe, créalo.
 3. **README.md:** actualízalo solo si el cambio afecta cómo se usa o se entiende el
