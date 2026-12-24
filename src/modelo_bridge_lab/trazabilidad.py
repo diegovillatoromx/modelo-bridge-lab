@@ -183,16 +183,26 @@ def _archivos_tocados(sha: str, repo: Repo) -> list[str]:
 
     Con ``--no-renames`` un archivo movido aparece dos veces: con su ruta
     vieja (borrado) y con la nueva (creado). Así se revisan ambas carpetas.
+
+    Se usa ``-z`` para que git separe las rutas con ``\\0`` y las entregue tal
+    cual. Sin ``-z``, git entrecomilla las rutas con caracteres no ASCII
+    (``"src/\\303\\261.py"``) según ``core.quotePath``, y la ruta ya no
+    empieza con ``src/`` ni ``tests/``: el orquestador podría tocar esas
+    carpetas sin que se note y el tester o el implementador fallarían en
+    falso. Por la misma razón no se usa ``strip()`` sobre la salida (una ruta
+    puede empezar o terminar con espacios): solo se descartan entradas vacías.
     """
     padres = _padres(sha, repo)
     if padres:
-        salida = _salida(repo, "diff", "--name-only", "--no-renames", padres[0], sha)
+        salida = _git(
+            repo, "diff", "--name-only", "--no-renames", "-z", padres[0], sha,
+        ).stdout
     else:
-        salida = _salida(
+        salida = _git(
             repo, "diff-tree", "--root", "--no-commit-id", "--name-only",
-            "-r", "--no-renames", sha,
-        )
-    return [ruta for ruta in salida.splitlines() if ruta]
+            "-r", "--no-renames", "-z", sha,
+        ).stdout
+    return [ruta for ruta in salida.split("\0") if ruta]
 
 
 # ---------------------------------------------------------------------------
